@@ -17,7 +17,7 @@
 <circle cx="560" cy="345" r="5" fill="#176aa5"/>
 <text x="575" y="351" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">1  3V3</text>
 <polyline points="530,345 560,345" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="515" y="351" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">GPS + shifter LV (not SD VCC)</text>
+<text x="515" y="351" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">XY-485 + GPS + shifter LV</text>
 <circle cx="560" cy="383" r="5" fill="#526577"/>
 <text x="575" y="389" fill="#526577" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">2  RST</text>
 <polyline points="530,383 560,383" fill="none" stroke="#526577" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -29,7 +29,7 @@
 <circle cx="560" cy="459" r="5" fill="#176aa5"/>
 <text x="575" y="465" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">4  GPIO3</text>
 <polyline points="530,459 560,459" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="515" y="465" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">Parent RS-485 RO / RX</text>
+<text x="515" y="465" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">XY-485 RXD to parent RX</text>
 <circle cx="560" cy="497" r="5" fill="#176aa5"/>
 <text x="575" y="503" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">5  GPIO0</text>
 <polyline points="530,497 560,497" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -45,7 +45,7 @@
 <circle cx="560" cy="611" r="5" fill="#176aa5"/>
 <text x="575" y="617" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">8  GPIO7</text>
 <polyline points="530,611 560,611" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="515" y="617" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">RS-485 DE + /RE</text>
+<text x="515" y="617" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">No RS-485 connection</text>
 <circle cx="560" cy="649" r="5" fill="#176aa5"/>
 <text x="575" y="655" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">9  GPIO8</text>
 <polyline points="530,649 560,649" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -85,7 +85,7 @@
 <circle cx="880" cy="383" r="5" fill="#176aa5"/>
 <text x="865" y="389" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">TX / GPIO11  2</text>
 <polyline points="880,383 910,383" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="925" y="389" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">RS-485 DI / parent TX</text>
+<text x="925" y="389" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Parent TX to XY-485 TXD</text>
 <circle cx="880" cy="421" r="5" fill="#526577"/>
 <text x="865" y="427" fill="#526577" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">RX / GPIO12  3</text>
 <polyline points="880,421 910,421" fill="none" stroke="#526577" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>

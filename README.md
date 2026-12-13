@@ -95,6 +95,10 @@ matching configuration and options to omit lower-priority peripherals.
 
 ![Parent, children and follower on the shared RS-485 bus](docs/images/rs485-network.png)
 
+Bus profiles use **XY-485 automatic-direction modules**: MCU TX → TXD,
+MCU RX ← RXD, 3V3 → VCC, and common GND. No GPIO7 direction wire is needed;
+the RTS settings default to `-1`.
+
 See the [wiring guide](docs/wiring.md) for child/follower pin connections and parallel
 power distribution, with editable SVGs and PNG copies. The N32R8 parent has a
 separate header map and peripheral wiring plan; its example moves bus RX to GPIO3

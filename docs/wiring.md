@@ -14,10 +14,11 @@ shows positions viewed from the component side, antenna up and USB connectors do
 Compare silkscreen against your board revision before connecting.
 
 The existing firmware targets the C5 chip family used by both boards. Current
-`config/settings.json` assigns UART1 TX **GPIO11**, RX **GPIO12**, and RTS **GPIO7**.
+`config/settings.json` assigns UART1 TX **GPIO11**, RX **GPIO12**, and **no RTS pin**
+(`rts_pin: -1`) for the automatic-direction **XY-485** modules.
 Those defaults suit the XIAO workers. **Use the separate parent example config**:
-UART1 TX **GPIO11**, RX **GPIO3**, RTS **GPIO7**. Parent GPIO12 is connected to the
-USB-UART bridge's TX output; connecting a transceiver RO there would join two
+UART1 TX **GPIO11**, RX **GPIO3**, no RTS. Parent GPIO12 is connected to the
+USB-UART bridge's TX output; connecting the module's RXD output there would join two
 outputs. GPIO11 feeds the bridge RX input, so it remains usable as bus TX. Use the
 left **USB** connector for native USB Serial/JTAG console/flashing, not the right
 **UART** connector. XIAO D-number labels do not identify parent header positions.
@@ -181,8 +182,9 @@ used for LCD rather than external JTAG. Native USB stays on GPIO13/14. See the
 | External regulated +5 V | LCD VCC, buzzer positive, level shifter HV and HiLetgo SD module VCC |
 | Common GND | Parent, external supply, GPS, LCD, microSD, level shifter and Q1 emitter |
 
-For the parent transceiver: P2.2 / GPIO11 → DI, P1.4 / GPIO3 ← RO,
-P1.8 / GPIO7 → tied DE and `/RE`. The XIAO workers retain GPIO12 as RX.
+For the parent's XY-485: P2.2 / GPIO11 → TXD, P1.4 / GPIO3 ← RXD,
+3V3 → VCC, GND → GND. Leave P1.8 / GPIO7 disconnected from the module.
+The XIAO workers retain GPIO12 as RX. See the module and bus connections below.
 
 Use one 470 Ω resistor per efficient red/green LED (approximately 2–3 mA;
 actual current depends on forward voltage). Anode is usually the long lead;
@@ -269,20 +271,46 @@ the shipped ruleset includes enabled surveillance signatures. Hardware operation
 
 [Editable SVG](images/xiao-rs485-wiring.svg)
 
-| XIAO label | GPIO / function | Local 3.3 V RS-485 module |
+| XIAO label | GPIO / function | XY-485 TTL connector |
 | --- | --- | --- |
-| D6 | GPIO11 / TX | DI (sometimes D) |
-| D7 | GPIO12 / RX | RO (sometimes R) |
-| D3 | GPIO7 / direction | DE and active-low `/RE`, tied together |
-| 3V3 | Regulated output | VCC for a module designed for 3.3 V |
+| D6 | GPIO11 / TX | TXD (module input) |
+| D7 | GPIO12 / RX | RXD (module output) |
+| D3 | GPIO7 | No RS-485 connection |
+| 3V3 | Regulated output | VCC |
 | GND | Ground | GND |
 
-Use a manually controlled, half-duplex transceiver with **3.3 V supply and logic
-compatibility**. A module that drives RO at 5 V is unsuitable for direct ESP32 input.
-This wiring corresponds to circuit B in
-[Espressif's RS-485 interface documentation](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32c5/api-reference/peripherals/uart.html#interface-connection-options).
-The D-to-GPIO mapping comes from the
+These instructions target the **XY-485 marked 3.3–33V**, with **VCC / TXD / RXD /
+GND** on the TTL side and **A+ / B− / Earth** on the bus side. The module handles
+half-duplex direction automatically; it has no external DE or `/RE` input.
+Supply it from **3V3** in this installation. The wide VCC marking is a module
+supply rating, not permission to apply that voltage to an ESP32 GPIO. Its RXD
+output must remain compatible with 3.3 V inputs.
+
+Connect MCU TX **to TXD** and MCU RX **to RXD** for this XY-485 pin convention;
+these names describe the MCU's direction. This matches the
+[XY-485 UART test project's wiring](https://github.com/K0I05/ESP32-S3_UART2X#hardware-configuration).
+Check the arrows or supplier pinout if your module revision differs; do not infer
+connector order from wire colors. The
+[XY-485 supplier description](https://www.gotronik.pl/modul-interfejsu-rs485-ttl-p-6454.html)
+also identifies automatic direction and 3.3 V logic support. The D-to-GPIO mapping comes from the
 [Seeed XIAO ESP32-C5 pin map](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/).
+
+All supplied bus profiles use **115200 baud, 8N1**, hardware flow control disabled,
+and `rts_pin: -1`. Universal builds use `universal.parent_rts_pin: -1` and
+`universal.worker_rts_pin: -1`. Firmware uses normal UART mode so RX remains
+active and the driver does not clear an early reply while releasing RTS. The
+[ESP-IDF UART guide](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32c5/api-reference/peripherals/uart.html#communication-mode-selection)
+describes RTS-driven half duplex, which is reserved here for older modules.
+Possible local echoes are skipped by the existing packet-type/session checks;
+the receive buffer is not flushed after sending.
+
+When replacing the old modules, remove the GPIO7-to-DE/`/RE` wire and its
+direction pull-down. Keep GPIO7 free of RS-485 connections. Rebuild and flash
+every bus node with the updated profile. For an existing saved custom JSON,
+change `bus.rts_pin` and both universal RTS settings to `-1`; choosing the
+`xiao` or `n32r8` board profile also selects automatic direction. Legacy
+DE/`/RE` hardware can still use a `custom` board profile with a nonnegative RTS
+GPIO, or GPIO7 in the universal RTS settings.
 
 ## Parent and all nodes on one data bus
 
@@ -296,11 +324,18 @@ connect each board/transceiver GND to that shared ground. Separate USB power
 connections do not replace this wire. A/B connections alone are insufficient for
 this non-isolated setup. Keep independently powered +5 V and 3V3 outputs separate.
 
-Provide one transceiver per board, including the parent. Connect A to A, B to B,
+Provide one XY-485 per board, including the parent. Connect A+ to A+, B− to B−,
 and grounds together for this non-isolated bus. Use a twisted pair for A/B in a
 linear daisy chain with short stubs. Connection dots indicate junctions; crossings
 without dots are not connected. Physical cable order does not determine software
 roles or node IDs.
+
+The **Earth** terminal is not a direction-control input. Its connection to logic
+GND or protection/shield circuitry can vary between module revisions. For the
+bench wiring here, leave Earth unconnected and use the TTL-side **GND** pins for
+the explicit common-ground wire. Only use Earth as that ground connection after
+checking the module documentation and power-off continuity to GND. Never connect
+it to GPIO7 or a supply rail.
 
 Fit 120 Ω termination across A/B at each physical cable end, accounting for any
 termination already on the modules. Middle nodes should not add termination.
@@ -309,14 +344,28 @@ use one appropriate bias network if required. See the
 [TI RS-485 transceiver datasheet](https://www.ti.com/lit/ds/symlink/thvd1450.pdf)
 for bus topology and termination guidance.
 
+A reading around **50 kΩ across A+/B− on an isolated, unpowered module** suggests
+that no 120 Ω parallel terminator is fitted. That is not a reason to remove
+onboard resistors when adding a third or later node. Add 120 Ω across A+/B− at
+each physical cable end if those ends lack termination; leave middle nodes
+unterminated. The two end resistors alone measure 60 Ω in parallel, so the
+complete unpowered bus should read approximately that value (bias/protection
+circuitry can affect the measurement). Do not remove bias or direction-control
+resistors as if they were terminators. See
+[TI's termination and biasing guidance](https://www.ti.com/lit/an/slla272d/slla272d.pdf).
+
 Do not tie bare ESP32 TX pins together. All bus-enabled builds use parent ID 0
 and assign worker IDs and roles at runtime. Update all bus nodes together; see
 [firmware instructions](firmware.md).
 
 ## Diagnosing a silent RS-485 connection
 
-At startup, each enabled bus logs its mode, UART number, actual TX/RX/RTS GPIOs,
+At startup, each enabled bus logs its role-selection mode, direction control,
+UART number, actual TX/RX/RTS GPIOs,
 baud, polling node range and timeout. A disabled bus logs `bus: disabled`.
+XY-485 builds should show `direction=auto` and `rts=-1`; expect `tx=11 rx=3` on
+the N32R8 parent and `tx=11 rx=12` on XIAO children/followers. `mode=manual` means
+an explicit firmware role, not manual transceiver direction control.
 Capture this line and at least two five-second `bus:` summaries from **both**
 boards when a parent remains at `children=0`.
 
@@ -338,20 +387,31 @@ The summaries contain cumulative counters since boot (32-bit, wrapping):
 Packet types are poll=1, report=2, discover=3, hello=4, assign=5, assigned=6,
 session_poll=7, session_report=8. Discovery packets count as decoded frames,
 but only accepted polling commands and reports increment the acceptance counters.
+With an automatic-direction module, local echoes may increase `rx_bytes` and
+`rx_frames` even without another node connected. Use `polls_accepted` on workers
+and `reports_accepted` on the parent to confirm exchanges with other boards.
 
 If parent `tx_frames` rises but child `rx_bytes` stays at zero, investigate the
-parent-to-child signal path, transceiver direction control and effective RX pin.
+parent-to-child signal path, TXD/RXD mapping, common ground and effective RX pin.
 If bytes rise without decoded frames, check baud, level conversion and signal
 quality; incomplete frames or noise need not increment `decode_errors`.
 If decoded frames rise without accepted polls, inspect packet type/node and
 manual-versus-universal configuration. If child accepted polls and transmitted
 frames rise but the parent receives no bytes, investigate the return path.
-Parent decoded frames without accepted reports point to protocol/response
-validation rather than a completely silent connection.
+Parent decoded frames without accepted reports may be local echoes or rejected
+responses; inspect the last packet type before concluding the return path works.
 
 Logging runs at application-loop boundaries, outside the poll/reply exchange,
 and replaces per-corrupt-frame warnings with the periodic error counter.
 These diagnostics do not change baud rates, pin assignments or protocol behavior.
+
+For XY-485 hardware acceptance, start with a parent and one child at 115200 8N1,
+then add the remaining children and follower. Confirm discovery/assignment,
+increasing accepted-poll/report counters, follower reassignment, and recovery
+after rebooting each node. Test with logging active and maximum-size reports.
+On a scope or logic analyzer, check both directions, the first byte of an
+immediate reply, and idle behavior while a node resets. Host tests and firmware
+compilation do not establish electrical operation on a particular XY-485 revision.
 
 ## Power distribution
 

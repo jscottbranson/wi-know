@@ -146,6 +146,70 @@ class ConfigTests(unittest.TestCase):
         settings, _ = generate.validate(self.settings, 'child', board_override='xiao')
         self.assertEqual(settings['bus']['rx_pin'], 12)
 
+    def test_xy485_defaults_for_every_role_and_board(self):
+        for role in ('universal', 'parent', 'child', 'follower'):
+            settings, rules = generate.validate(generate.load(ROOT/'config/settings.json'), role)
+            with self.subTest(role=role):
+                self.assertEqual(settings['bus']['rts_pin'], -1)
+                self.assertEqual(settings['universal']['parent_rts_pin'], -1)
+                self.assertEqual(settings['universal']['worker_rts_pin'], -1)
+                header = generate.emit(settings, rules)
+                for name in ('bus_rts_pin', 'universal_parent_rts_pin', 'universal_worker_rts_pin'):
+                    self.assertIn(f'{name} = -1;', header)
+        for role in ('parent', 'child', 'follower'):
+            for board, rx in [('xiao', 12), ('n32r8', 3)]:
+                with self.subTest(role=role, board=board):
+                    # Board selection must replace a saved manual-direction profile.
+                    source = copy.deepcopy(self.settings)
+                    source['bus']['rts_pin'] = 7
+                    settings, _ = generate.validate(source, role, board_override=board)
+                    self.assertEqual(settings['bus']['tx_pin'], 11)
+                    self.assertEqual(settings['bus']['rx_pin'], rx)
+                    self.assertEqual(settings['bus']['rts_pin'], -1)
+        for path in [*sorted((ROOT/'config').glob('settings*.json')),
+                     ROOT/'tests/fixtures/gatt/settings.json']:
+            with self.subTest(config=path.name):
+                settings, _ = generate.validate(generate.load(path))
+                self.assertEqual(settings['bus']['rts_pin'], -1)
+
+    def test_bus_direction_pin_is_optional_but_data_pins_are_required(self):
+        for role in ('parent', 'child', 'follower'):
+            source = copy.deepcopy(self.settings)
+            source['node']['role'] = role
+            source['bus']['rts_pin'] = -1
+            source['buzzer'].update(enabled=True, pin=7)
+            generate.validate(source)  # GPIO7 is free when direction is automatic.
+            source['bus']['rts_pin'] = 7
+            with self.subTest(role=role), self.assertRaisesRegex(ValueError, 'GPIO 7 used'):
+                generate.validate(source)
+            source['buzzer']['enabled'] = False
+            settings, _ = generate.validate(source)  # Legacy custom wiring still works.
+            self.assertEqual(settings['bus']['rts_pin'], 7)
+        for key, value in [('tx_pin', -1), ('rx_pin', -1), ('rts_pin', -2), ('rts_pin', 29)]:
+            source = copy.deepcopy(self.settings)
+            source['bus'][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                generate.validate(source)
+
+    def test_universal_direction_profiles_and_pin_reservations(self):
+        for parent_rts in (-1, 7):
+            for worker_rts in (-1, 7):
+                source = generate.load(ROOT/'config/settings.json')
+                source['universal'].update(parent_rts_pin=parent_rts, worker_rts_pin=worker_rts)
+                generate.validate(source)
+                source['buzzer'].update(enabled=True, pin=7)
+                if parent_rts == -1:
+                    generate.validate(source)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'GPIO 7 used'):
+                        generate.validate(source)
+        for key in ('parent_rts_pin', 'worker_rts_pin'):
+            for value in (-2, 0, 11, 29):
+                source = generate.load(ROOT/'config/settings.json')
+                source['universal'][key] = value
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
+                    generate.validate(source)
+
     def test_sd_formatting_defaults_on_with_explicit_boolean_opt_out(self):
         settings, rules = generate.validate(self.settings)
         self.assertTrue(settings['sd']['format_if_mount_failed'])

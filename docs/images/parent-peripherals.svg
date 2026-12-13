@@ -11,7 +11,7 @@
 <text x="70" y="215" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">N32R8 parent GPIO map — config/settings.parent.example.json</text>
 <text x="70" y="248" fill="#183044" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">LEDs: GPIO0 green / GPIO1 red; both ON = steady. GPIO8 drives GPS RX. Buzzer: GPIO9.</text>
 <text x="70" y="276" fill="#183044" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">LCD: GPIO4 SDA / GPIO5 SCL. GPS UART0: GPIO10 RX / GPIO8 TX; 3.3 V logic for Air530Z.</text>
-<text x="70" y="304" fill="#183044" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">Parent RS-485: GPIO11 TX / GPIO3 RX / GPIO7 RTS. microSD: SCK23 / MOSI24 / MISO2 / CS25.</text>
+<text x="70" y="304" fill="#183044" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">Parent XY-485: GPIO11 → TXD / GPIO3 ← RXD / no RTS. microSD: SCK23 / MOSI24 / MISO2 / CS25.</text>
 <rect x="48" y="350" width="650" height="405" rx="14" fill="white" stroke="#d0dce6" stroke-width="2"/>
 <text x="70" y="388" fill="#183044" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start">1  Two active-high trend LEDs</text>
 <text x="70" y="456" fill="#183044" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">GPIO0</text>

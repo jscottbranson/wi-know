@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 # remain user-controlled; custom preserves all explicitly configured pins.
 BOARD_PINS = {
     'xiao': {
-        'bus': {'tx_pin': 11, 'rx_pin': 12, 'rts_pin': 7},
+        'bus': {'tx_pin': 11, 'rx_pin': 12, 'rts_pin': -1},
         'gps': {'rx_pin': 12, 'tx_pin': 0},
         'sd': {'sck_pin': 8, 'mosi_pin': 10, 'miso_pin': 9, 'cs_pin': 11},
         'display': {'sda_pin': 23, 'scl_pin': 24},
@@ -22,7 +22,7 @@ BOARD_PINS = {
         'signal_trend': {'increasing_pin': 1, 'decreasing_pin': 25},
     },
     'n32r8': {
-        'bus': {'tx_pin': 11, 'rx_pin': 3, 'rts_pin': 7},
+        'bus': {'tx_pin': 11, 'rx_pin': 3, 'rts_pin': -1},
         'gps': {'rx_pin': 10, 'tx_pin': 8},
         'sd': {'sck_pin': 23, 'mosi_pin': 24, 'miso_pin': 2, 'cs_pin': 25},
         'display': {'sda_pin': 4, 'scl_pin': 5},
@@ -232,14 +232,18 @@ def validate(settings, role_override=None, base=ROOT, board_override=None):
         require(bus['enabled'], 'universal mode requires the bus')
         profile = settings['universal']
         require(profile['strap_pin'] == 10, 'universal strap must use verified GPIO10')
-        require((profile['parent_tx_pin'], profile['parent_rx_pin'], profile['parent_rts_pin']) == (11, 3, 7),
-                'universal parent bus requires verified GPIO11/3/7')
-        require((profile['worker_tx_pin'], profile['worker_rx_pin'], profile['worker_rts_pin']) == (11, 12, 7),
-                'universal worker bus requires verified GPIO11/12/7')
+        require((profile['parent_tx_pin'], profile['parent_rx_pin']) == (11, 3),
+                'universal parent bus requires verified GPIO11/3')
+        require((profile['worker_tx_pin'], profile['worker_rx_pin']) == (11, 12),
+                'universal worker bus requires verified GPIO11/12')
+        for key in ('parent_rts_pin', 'worker_rts_pin'):
+            require(profile[key] in (-1, 7),
+                    f'universal.{key}: use -1 for XY-485 or GPIO7 for legacy DE + /RE')
         used[profile['strap_pin']] = 'universal.strap_pin'
         # Validate parent peripherals against the runtime parent bus profile.
-        used.update({profile['parent_tx_pin']: 'parent bus TX', profile['parent_rx_pin']: 'parent bus RX',
-                     profile['parent_rts_pin']: 'parent bus RTS'})
+        used.update({profile['parent_tx_pin']: 'parent bus TX', profile['parent_rx_pin']: 'parent bus RX'})
+        if profile['parent_rts_pin'] >= 0:
+            used[profile['parent_rts_pin']] = 'parent bus RTS'
     for section, values in settings.items():
         if not isinstance(values, dict) or section == 'universal' or (universal and section == 'bus'):
             continue
@@ -247,7 +251,8 @@ def validate(settings, role_override=None, base=ROOT, board_override=None):
             if not key.endswith('_pin') and not (section == 'buzzer' and key == 'pin'):
                 continue
             integer(pin, -1, 28, f'{section}.{key}')
-            optional_pin = (section == 'signal_trend' or (section == 'gps' and key == 'tx_pin'))
+            optional_pin = (section == 'signal_trend' or (section == 'gps' and key == 'tx_pin') or
+                            (section == 'bus' and key == 'rts_pin'))
             active = values.get('enabled', False) and not (optional_pin and pin == -1)
             if active:
                 require(pin >= 0, f'{section}.{key}: assign GPIO before enabling')
