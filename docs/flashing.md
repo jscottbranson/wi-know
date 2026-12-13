@@ -75,9 +75,11 @@ python3 tools/flash.py --config config/settings.standalone.example.json --board 
 
 Use `--board xiao` with the same config for the standalone mini XIAO schematic.
 The helper prints the resolved GPIOs before building and flashing. Board selection
-preserves peripheral enable flags, standalone/bus mode, rules, and timing settings;
-it replaces every mapped pin, including individual LED assignments and GPS TX
-(GPS TX is GPIO8 on N32R8 and GPIO0 on XIAO). For omitted individual
+preserves peripheral enable flags, standalone/bus mode, rules, and timing settings.
+It also preserves automatic direction (`bus.rts_pin: -1`); an enabled RTS maps to
+GPIO7. Set saved legacy RTS settings to `-1` when changing to XY-485 modules.
+Board selection replaces other mapped pins, including individual LED assignments
+and GPS TX (GPIO8 on N32R8 and GPIO0 on XIAO). For omitted individual
 LEDs or other custom wiring, use `--board custom` and set the GPIOs in your config.
 
 You can persist the choice as `"board": {"model": "n32r8"}` in settings. The CLI

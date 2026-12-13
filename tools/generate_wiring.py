@@ -121,7 +121,7 @@ def node_wiring(png):
         d.dot(830, y, color)
     d.text(100, 467, 'D3 / GPIO7: no RS-485 wire', size=19, color=MUTED)
     d.text(855, 467, 'Automatic direction', size=20, color=ORANGE)
-    d.text(855, 501, 'No DE / RE wire', size=18, color=ORANGE)
+    d.text(855, 501, 'No direction pin', size=18, color=ORANGE)
     for y, label, color in [(350, 'A+', GREEN), (420, 'B−', BLUE)]:
         d.text(1140, y + 7, label, color=color, weight=700)
         d.line([(1190, y), (1315, y)], color)
@@ -367,7 +367,7 @@ def standalone_wiring(png):
     d.text(70, 1176, '3  HiLetgo microSD reader / 5 V VCC / 3.3 V SPI at 4 MHz', size=25, weight=700)
     for y, left, right, color, incoming in [
         (1220, 'D8 / GPIO8', 'Module SCK / CLK', BLUE, False),
-        (1260, 'D10 / GPIO10', 'Module MOSI / DI', BLUE, False),
+        (1260, 'D10 / GPIO10', 'Module MOSI', BLUE, False),
         (1300, 'D9 / GPIO9', 'Module MISO / DO', BLUE, True),
         (1340, 'D6 / GPIO11', 'Module CS', BLUE, False),
         (1380, 'XIAO 5V / VBUS (USB)', 'Module VCC (5 V input)', RED, False),
@@ -448,7 +448,7 @@ def parent_wiring(png):
     d.text(70, 1576, '5  HiLetgo microSD reader — 5 V VCC, 3.3 V SPI logic', size=25, weight=700)
     for y, left, right, reverse in [
         (1620, 'GPIO23 / P2.5', 'Module SCK / CLK', False),
-        (1660, 'GPIO24 / P2.4', 'Module MOSI / DI', False),
+        (1660, 'GPIO24 / P2.4', 'Module MOSI', False),
         (1700, 'GPIO2 / P1.3', 'Module MISO / DO', True),
         (1740, 'GPIO25 / P1.13', 'Module CS', False),
     ]:
@@ -483,7 +483,7 @@ def parent_headers(png):
             ('GPIO25', 'SD CS'), ('5V', 'Board rail; power plan below'),
             ('GND', 'Common ground'), ('VBAT', 'Battery rail; not a 5 V output')]
     right = [('GND', 'Common ground'), ('TX / GPIO11', 'Parent TX to XY-485 TXD'),
-             ('RX / GPIO12', 'Do not use: USB-UART TX attached'), ('GPIO24', 'SD MOSI / DI'),
+             ('RX / GPIO12', 'Do not use: USB-UART TX attached'), ('GPIO24', 'SD MOSI'),
              ('GPIO23', 'SD SCK / CLK'), ('GPIO15', 'Reserved: N32R8 PSRAM'),
              ('GPIO27', 'Reserved: onboard RGB'), ('GPIO4', 'LCD SDA through level shifter'),
              ('GPIO5', 'LCD SCL through level shifter'), ('NC', 'No connection'),

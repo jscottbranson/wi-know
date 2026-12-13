@@ -30,7 +30,8 @@ Detection rules live separately in `../rules/`.
 the corresponding documented GPIO mapping for manual roles. `custom` (the default)
 keeps the pins in the JSON. `tools/flash.py --board` and `WIKNOW_BOARD` override the
 stored choice. Profile pins replace JSON pins before conflict validation; enable
-flags and standalone/bus settings are preserved. Use `custom` for custom wiring or
+flags, standalone/bus settings, and disabled RTS (`-1`) are preserved. An enabled
+RTS maps to GPIO7 on either board. Use `custom` for custom wiring or
 universal images. See [board selection](../docs/flashing.md#select-the-board-wiring).
 
 | Peripheral | XIAO | N32R8 manual parent |
@@ -40,7 +41,7 @@ universal images. See [board selection](../docs/flashing.md#select-the-board-wir
 | SD SCK / MOSI / MISO / CS | 8 / 10 / 9 / 11 | 23 / 24 / 2 / 25 |
 | Buzzer | 7 | 9 |
 | LEDs increasing / decreasing | 1 / 25 | 0 / 1 |
-| Bus TX / RX / RTS | 11 / 12 / -1 (automatic) | 11 / 3 / -1 (automatic) |
+| Bus TX / RX / default RTS | 11 / 12 / -1 (automatic) | 11 / 3 / -1 (automatic) |
 
 All values are SoC GPIO numbers. The XIAO full peripheral profile requires the bus
 to be disabled because it shares those pins. The N32R8 profile uses the manual
@@ -115,10 +116,12 @@ MCU RX to RXD, and leave GPIO7 disconnected from the module; see
 [the wiring guide](../docs/wiring.md). `bus.rts_pin: -1` selects normal UART mode
 with no direction GPIO. Universal builds instead use `parent_rts_pin` and
 `worker_rts_pin`, both `-1` by default. Update all three RTS settings in saved
-JSON when migrating modules. The `xiao`/`n32r8` board mappings force `bus.rts_pin`
-to `-1`; older DE/`/RE` modules require `board.model: "custom"` and an assigned
-RTS GPIO (or GPIO7 in the universal RTS profiles). Only active direction GPIOs
-are reserved during conflict checking; TX/RX still require assigned pins.
+JSON when migrating modules. The `xiao`/`n32r8` board mappings preserve the direction
+choice: `bus.rts_pin: -1` disables RTS, while a nonnegative setting maps to GPIO7
+for older DE/`/RE` modules. Selecting a board alone does not migrate saved legacy
+settings. Use `board.model: "custom"` for a different RTS GPIO, or GPIO7 in the
+universal RTS profiles. Only active direction GPIOs are reserved during conflict
+checking; TX/RX still require assigned pins.
 Bare UART TX pins must not be tied together. Transport is optional until this
 hardware exists; standalone profiles keep it disabled.
 

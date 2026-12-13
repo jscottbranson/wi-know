@@ -39,7 +39,7 @@
 <circle cx="830" cy="630" r="5" fill="#405165"/>
 <text x="100" y="467" fill="#526577" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start">D3 / GPIO7: no RS-485 wire</text>
 <text x="855" y="467" fill="#a85e08" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start">Automatic direction</text>
-<text x="855" y="501" fill="#a85e08" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">No DE / RE wire</text>
+<text x="855" y="501" fill="#a85e08" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">No direction pin</text>
 <text x="1140" y="357" fill="#147d64" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start">A+</text>
 <polyline points="1190,350 1315,350" fill="none" stroke="#147d64" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1210" y="334" fill="#147d64" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">to shared A+</text>

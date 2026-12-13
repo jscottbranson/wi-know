@@ -159,10 +159,7 @@ class ConfigTests(unittest.TestCase):
         for role in ('parent', 'child', 'follower'):
             for board, rx in [('xiao', 12), ('n32r8', 3)]:
                 with self.subTest(role=role, board=board):
-                    # Board selection must replace a saved manual-direction profile.
-                    source = copy.deepcopy(self.settings)
-                    source['bus']['rts_pin'] = 7
-                    settings, _ = generate.validate(source, role, board_override=board)
+                    settings, _ = generate.validate(self.settings, role, board_override=board)
                     self.assertEqual(settings['bus']['tx_pin'], 11)
                     self.assertEqual(settings['bus']['rx_pin'], rx)
                     self.assertEqual(settings['bus']['rts_pin'], -1)
@@ -171,6 +168,33 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(config=path.name):
                 settings, _ = generate.validate(generate.load(path))
                 self.assertEqual(settings['bus']['rts_pin'], -1)
+
+    def test_board_profiles_preserve_legacy_direction_control(self):
+        for role in ('parent', 'child', 'follower'):
+            for board, rx in [('xiao', 12), ('n32r8', 3)]:
+                with self.subTest(role=role, board=board):
+                    source = copy.deepcopy(self.settings)
+                    source['bus']['rts_pin'] = 7
+                    settings, rules = generate.validate(source, role, board_override=board)
+                    self.assertEqual(settings['bus']['rts_pin'], 7)
+                    self.assertEqual(settings['bus']['rx_pin'], rx)
+                    self.assertIn('bus_rts_pin = 7;', generate.emit(settings, rules))
+        # The full legacy parent cannot use the custom-board escape hatch:
+        # its capture switch requires the named board's pin validation.
+        source = generate.load(ROOT/'config/settings.parent.example.json')
+        source['bus']['rts_pin'] = 7
+        settings, _ = generate.validate(source)
+        self.assertEqual(settings['bus']['rts_pin'], 7)
+        self.assertTrue(settings['capture_switch']['enabled'])
+        self.assertEqual(settings['capture_switch']['gpio_pin'], 26)
+        # An enabled direction pin must still participate in conflicts after
+        # board mapping. XIAO maps its buzzer to the legacy direction GPIO.
+        source = copy.deepcopy(self.settings)
+        source['buzzer']['enabled'] = True
+        generate.validate(source, board_override='xiao')
+        source['bus']['rts_pin'] = 7
+        with self.assertRaisesRegex(ValueError, 'GPIO 7 used'):
+            generate.validate(source, board_override='xiao')
 
     def test_bus_direction_pin_is_optional_but_data_pins_are_required(self):
         for role in ('parent', 'child', 'follower'):

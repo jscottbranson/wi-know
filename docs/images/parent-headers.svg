@@ -93,7 +93,7 @@
 <circle cx="880" cy="459" r="5" fill="#176aa5"/>
 <text x="865" y="465" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">GPIO24  4</text>
 <polyline points="880,459 910,459" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="925" y="465" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">SD MOSI / DI</text>
+<text x="925" y="465" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">SD MOSI</text>
 <circle cx="880" cy="497" r="5" fill="#176aa5"/>
 <text x="865" y="503" fill="#176aa5" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">GPIO23  5</text>
 <polyline points="880,497 910,497" fill="none" stroke="#176aa5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>

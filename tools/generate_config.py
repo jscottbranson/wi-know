@@ -12,9 +12,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 # SoC GPIO numbers matching docs/wiring.md. Enable flags and other settings
 # remain user-controlled; custom preserves all explicitly configured pins.
+# RTS maps to the legacy direction GPIO only when enabled in the JSON. The
+# shipped profiles select automatic direction with rts_pin: -1.
 BOARD_PINS = {
     'xiao': {
-        'bus': {'tx_pin': 11, 'rx_pin': 12, 'rts_pin': -1},
+        'bus': {'tx_pin': 11, 'rx_pin': 12, 'rts_pin': 7},
         'gps': {'rx_pin': 12, 'tx_pin': 0},
         'sd': {'sck_pin': 8, 'mosi_pin': 10, 'miso_pin': 9, 'cs_pin': 11},
         'display': {'sda_pin': 23, 'scl_pin': 24},
@@ -22,7 +24,7 @@ BOARD_PINS = {
         'signal_trend': {'increasing_pin': 1, 'decreasing_pin': 25},
     },
     'n32r8': {
-        'bus': {'tx_pin': 11, 'rx_pin': 3, 'rts_pin': -1},
+        'bus': {'tx_pin': 11, 'rx_pin': 3, 'rts_pin': 7},
         'gps': {'rx_pin': 10, 'tx_pin': 8},
         'sd': {'sck_pin': 23, 'mosi_pin': 24, 'miso_pin': 2, 'cs_pin': 25},
         'display': {'sda_pin': 4, 'scl_pin': 5},
@@ -102,7 +104,8 @@ def validate(settings, role_override=None, base=ROOT, board_override=None):
                 'board profiles require a manual role; universal uses its own identification harness')
         for section, pins in BOARD_PINS[board].items():
             for key, pin in pins.items():
-                if section != 'signal_trend' or settings[section][key] != -1:
+                optional = section == 'signal_trend' or (section == 'bus' and key == 'rts_pin')
+                if not optional or settings[section][key] != -1:
                     settings[section][key] = pin
     node = settings['node']
     require(node['role'] in ('universal', 'parent', 'child', 'follower'), 'invalid role')

@@ -306,11 +306,13 @@ the receive buffer is not flushed after sending.
 
 When replacing the old modules, remove the GPIO7-to-DE/`/RE` wire and its
 direction pull-down. Keep GPIO7 free of RS-485 connections. Rebuild and flash
-every bus node with the updated profile. For an existing saved custom JSON,
-change `bus.rts_pin` and both universal RTS settings to `-1`; choosing the
-`xiao` or `n32r8` board profile also selects automatic direction. Legacy
-DE/`/RE` hardware can still use a `custom` board profile with a nonnegative RTS
-GPIO, or GPIO7 in the universal RTS settings.
+every bus node with the updated profile. For an existing saved JSON,
+change `bus.rts_pin` and both universal RTS settings to `-1`. The `xiao` and
+`n32r8` board profiles preserve this direction choice; choosing a board alone
+does not change a saved legacy setting. Legacy DE/`/RE` hardware can retain
+`bus.rts_pin: 7` with either board profile (including a parent with its capture
+switch enabled), use a `custom` profile for another nonnegative RTS GPIO, or
+use GPIO7 in the universal RTS settings.
 
 ## Parent and all nodes on one data bus
 
