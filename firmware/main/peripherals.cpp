@@ -125,8 +125,14 @@ static esp_err_t uart_setup(int port, int tx, int rx, int rts, int baud, bool rs
     error = uart_param_config(uart, &cfg);
     if (error == ESP_OK)
         error = uart_set_pin(uart, tx, rx, rts, UART_PIN_NO_CHANGE);
-    if (error == ESP_OK && rs485)
-        error = uart_set_mode(uart, UART_MODE_RS485_HALF_DUPLEX);
+    // XY-485 switches direction on the module. Normal UART mode leaves RX
+    // active during TX and avoids the RTS-controlled driver's RX FIFO reset at
+    // TX completion, which can discard a fast reply. A configured RTS pin
+    // retains support for the older DE + /RE transceivers.
+    if (error == ESP_OK) {
+        const auto mode = rs485 && rts >= 0 ? UART_MODE_RS485_HALF_DUPLEX : UART_MODE_UART;
+        error = uart_set_mode(uart, mode);
+    }
     if (error != ESP_OK)
         uart_driver_delete(uart);
     return error;
@@ -154,9 +160,10 @@ void bus_start() {
                         ? (parent ? c::universal_parent_rts_pin : c::universal_worker_rts_pin)
                         : c::bus_rts_pin;
     ESP_ERROR_CHECK(uart_setup(c::bus_uart, tx, rx, rts, c::bus_baud, true));
-    ESP_LOGI("bus", "mode=%s uart=%d baud=%d tx=%d rx=%d rts=%d nodes=%u..%u timeout_ms=%u",
-             c::universal_enabled ? "universal" : "manual", int(c::bus_uart), int(c::bus_baud), tx,
-             rx, rts, unsigned(c::bus_first_node_id), unsigned(c::bus_last_node_id),
+    ESP_LOGI("bus", "mode=%s direction=%s uart=%d baud=%d tx=%d rx=%d rts=%d nodes=%u..%u timeout_ms=%u",
+             c::universal_enabled ? "universal" : "manual", rts < 0 ? "auto" : "rts",
+             int(c::bus_uart), int(c::bus_baud), tx, rx, rts,
+             unsigned(c::bus_first_node_id), unsigned(c::bus_last_node_id),
              unsigned(c::bus_poll_timeout_ms));
 }
 void bus_poll_accepted() {

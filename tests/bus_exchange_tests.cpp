@@ -184,9 +184,40 @@ static void report_lease() {
         }));
     CHECK(bus.now == 103 && entry->expires == 203);
 }
+static void auto_direction_echo() {
+    // An auto-direction module may leave its receiver enabled while sending.
+    // Each echoed controller request must be skipped without losing the reply
+    // immediately behind it or treating our own identity as another parent.
+    const auto identity = worker_identity();
+    for (auto request_type : {MessageType::discover, MessageType::assign,
+                              MessageType::session_poll}) {
+        const auto reply_type = request_type == MessageType::discover ? MessageType::hello
+                              : request_type == MessageType::assign ? MessageType::assigned
+                                                                    : MessageType::session_report;
+        const auto echo = identity_packet(identity, request_type);
+        const auto reply = identity_packet(identity, reply_type);
+        Bus bus{0, 0, {{1, echo}, {1, reply}}};
+        Packet out{};
+        CHECK(receive_bus_reply(
+            out, 5, [&] { return bus.now; },
+            [&](Packet &p, uint32_t t) { return bus.receive(p, t); },
+            [&](const Packet &p) {
+                return controller_conflict(p, identity.parent, identity.parent_boot);
+            },
+            [&](const Packet &p) {
+                Identity received{};
+                return p.type == reply_type && unpack_identity(p, received) &&
+                       same_session(received, identity);
+            }));
+        CHECK(out.type == reply_type && bus.next == 2);
+        // Echoed worker replies also cannot trigger controller-conflict handling.
+        CHECK(!worker_controller_conflict(reply, identity.parent, true));
+    }
+}
 int main() {
     worker_conflicts();
     response_filtering();
     report_lease();
+    auto_direction_echo();
     std::puts("Bus exchange tests passed");
 }

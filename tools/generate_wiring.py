@@ -98,17 +98,16 @@ class Diagram:
 
 
 def node_wiring(png):
-    d = Diagram('XIAO child / follower connections', 'Same local wiring on every XIAO ESP32-C5. Add one manual-direction, 3.3 V RS-485 module per node.', 1000)
+    d = Diagram('XIAO child / follower connections', 'Same local wiring on every XIAO ESP32-C5. Add one automatic-direction XY-485 module per node.', 1000)
     d.box(70, 194, 410, 475)
     d.text(100, 236, 'XIAO ESP32-C5', size=27, weight=700)
     d.text(100, 267, 'Child or dedicated follower', color=MUTED, size=18)
     d.box(830, 194, 360, 475)
-    d.text(855, 235, 'RS-485 module', size=26, weight=700)
-    d.text(855, 267, '3.3 V supply + logic', color=MUTED, size=18)
+    d.text(855, 235, 'XY-485 module', size=26, weight=700)
+    d.text(855, 267, 'Power from 3V3; 3.3 V logic', color=MUTED, size=18)
     entries = [
-        (320, 'D6 / GPIO11', 'TX', 'DI / D', BLUE, False),
-        (390, 'D7 / GPIO12', 'RX', 'RO / R', BLUE, True),
-        (460, 'D3 / GPIO7', 'RTS', 'DE', ORANGE, False),
+        (320, 'D6 / GPIO11', 'TX', 'TXD (input)', BLUE, False),
+        (390, 'D7 / GPIO12', 'RX', 'RXD (output)', BLUE, True),
         (580, '3V3 (output)', '3.3 V', 'VCC', RED, False),
         (630, 'GND', 'ground', 'GND', GROUND, False),
     ]
@@ -120,19 +119,18 @@ def node_wiring(png):
         d.line(list(reversed(points)) if reverse else points, color, arrow=(color == BLUE))
         d.dot(480, y, color)
         d.dot(830, y, color)
-    d.line([(755, 460), (755, 510), (830, 510)], ORANGE)
-    d.dot(755, 460, ORANGE)
-    d.text(855, 517, '/RE', weight=700)
-    d.text(570, 541, 'Tie DE and /RE together', size=18, color=ORANGE)
-    for y, label, color in [(350, 'A', GREEN), (420, 'B', BLUE)]:
-        d.text(1157, y + 7, label, color=color, weight=700)
+    d.text(100, 467, 'D3 / GPIO7: no RS-485 wire', size=19, color=MUTED)
+    d.text(855, 467, 'Automatic direction', size=20, color=ORANGE)
+    d.text(855, 501, 'No direction pin', size=18, color=ORANGE)
+    for y, label, color in [(350, 'A+', GREEN), (420, 'B−', BLUE)]:
+        d.text(1140, y + 7, label, color=color, weight=700)
         d.line([(1190, y), (1315, y)], color)
         d.text(1210, y - 16, f'to shared {label}', size=17, color=color)
-    d.text(1230, 491, 'A/B are bus lines.', size=16, color=MUTED, anchor='middle')
-    d.text(1230, 517, 'Not ESP32 GPIOs.', size=16, color=MUTED, anchor='middle')
+    d.text(1275, 545, 'Earth: see guide.', size=16, color=MUTED, anchor='middle')
+    d.text(1275, 571, 'Common via GND.', size=16, color=MUTED, anchor='middle')
     d.note(700, 'Current config/settings.json bus values', [
-        'enabled: true    uart: 1    tx_pin: 11    rx_pin: 12    rts_pin: 7    baud: 115200',
-        'Use GPIO numbers in JSON. The D6 / D7 / D3 labels apply specifically to the XIAO ESP32-C5.',
+        'enabled: true    uart: 1    tx_pin: 11    rx_pin: 12    rts_pin: -1    baud: 115200',
+        'TX goes to TXD; RX comes from RXD. Match module labels/arrows, not connector position or wire colors.',
     ])
     d.note(836, 'REQUIRED: parent and ALL children MUST share GND', [
         'Run a GND wire between breadboard ground rails; join each ESP32 and transceiver GND.',
@@ -149,13 +147,13 @@ def bus_wiring(png):
         d.box(x - 142, 191, 284, 111, fill='#edf3f8' if index == 0 else 'white', dashed=index == 0)
         d.text(x, 225, name, size=20, weight=700, anchor='middle')
         d.text(x, 254, 'ESP32-C5-WROOM-1' if index == 0 else 'XIAO ESP32-C5', size=17, anchor='middle', color=MUTED)
-        d.text(x, 280, 'TX 11 · RX 3 · RTS 7*' if index == 0 else 'D6 TX · D7 RX · D3 RTS', size=15, anchor='middle', color=MUTED)
+        d.text(x, 280, 'TX 11 · RX 3' if index == 0 else 'D6 TX · D7 RX', size=15, anchor='middle', color=MUTED)
         d.line([(x, 302), (x, 343)], ORANGE, dashed=index == 0)
-        d.text(x + 13, 329, 'TX / RX / direction', size=12, color=MUTED)
+        d.text(x + 13, 329, 'TX / RX · no RTS', size=12, color=MUTED)
         d.box(x - 115, 343, 230, 90)
-        d.text(x, 375, 'RS-485 transceiver', size=18, weight=700, anchor='middle')
-        d.text(x, 404, 'One at every board', size=15, color=MUTED, anchor='middle')
-    rails = [(500, 'A', GREEN), (555, 'B', BLUE), (610, 'GND', GROUND)]
+        d.text(x, 375, 'XY-485', size=18, weight=700, anchor='middle')
+        d.text(x, 404, 'Local 3V3 → VCC', size=15, color=MUTED, anchor='middle')
+    rails = [(500, 'A+', GREEN), (555, 'B−', BLUE), (610, 'GND', GROUND)]
     for y, label, color in rails:
         d.line([(115, y), (1325, y)], color, width=4)
         d.text(55, y + 6, label, size=20, weight=700, color=color)
@@ -179,7 +177,7 @@ def bus_wiring(png):
         'Twist A/B; keep stubs short. Dots are junctions; unmarked crossings do not connect. Check module bias.',
     ])
     d.note(853, 'N32R8 parent uses the separate peripheral example config', [
-        '*Parent GPIO11 / 3 / 7; workers GPIO11 / 12 / 7. Parent GPIO12 is tied to USB-UART TX.',
+        'Parent GPIO11 / 3, workers GPIO11 / 12; no RTS. Parent GPIO12 is tied to USB-UART TX.',
     ], ORANGE)
     d.save('rs485-network', png)
 
@@ -369,7 +367,7 @@ def standalone_wiring(png):
     d.text(70, 1176, '3  HiLetgo microSD reader / 5 V VCC / 3.3 V SPI at 4 MHz', size=25, weight=700)
     for y, left, right, color, incoming in [
         (1220, 'D8 / GPIO8', 'Module SCK / CLK', BLUE, False),
-        (1260, 'D10 / GPIO10', 'Module MOSI / DI', BLUE, False),
+        (1260, 'D10 / GPIO10', 'Module MOSI', BLUE, False),
         (1300, 'D9 / GPIO9', 'Module MISO / DO', BLUE, True),
         (1340, 'D6 / GPIO11', 'Module CS', BLUE, False),
         (1380, 'XIAO 5V / VBUS (USB)', 'Module VCC (5 V input)', RED, False),
@@ -428,7 +426,7 @@ def parent_wiring(png):
     d.note(182, 'N32R8 parent GPIO map — config/settings.parent.example.json', [
         'LEDs: GPIO0 green / GPIO1 red; both ON = steady. GPIO8 drives GPS RX. Buzzer: GPIO9.',
         'LCD: GPIO4 SDA / GPIO5 SCL. GPS UART0: GPIO10 RX / GPIO8 TX; 3.3 V logic for Air530Z.',
-        'Parent RS-485: GPIO11 TX / GPIO3 RX / GPIO7 RTS. microSD: SCK23 / MOSI24 / MISO2 / CS25.',
+        'Parent XY-485: GPIO11 → TXD / GPIO3 ← RXD / no RTS. microSD: SCK23 / MOSI24 / MISO2 / CS25.',
     ])
 
     indicator_wiring(d)
@@ -450,7 +448,7 @@ def parent_wiring(png):
     d.text(70, 1576, '5  HiLetgo microSD reader — 5 V VCC, 3.3 V SPI logic', size=25, weight=700)
     for y, left, right, reverse in [
         (1620, 'GPIO23 / P2.5', 'Module SCK / CLK', False),
-        (1660, 'GPIO24 / P2.4', 'Module MOSI / DI', False),
+        (1660, 'GPIO24 / P2.4', 'Module MOSI', False),
         (1700, 'GPIO2 / P1.3', 'Module MISO / DO', True),
         (1740, 'GPIO25 / P1.13', 'Module CS', False),
     ]:
@@ -476,16 +474,16 @@ def parent_wiring(png):
 def parent_headers(png):
     d = Diagram('N32R8 parent header connection map',
                 'Component side up • antenna at top • USB connectors at bottom • P1/P2 numbers from board schematic.', 1250)
-    left = [('3V3', 'GPS + shifter LV (not SD VCC)'), ('RST', 'Leave available'),
-            ('GPIO2', 'SD MISO / DO'), ('GPIO3', 'Parent RS-485 RO / RX'),
+    left = [('3V3', 'XY-485 + GPS + shifter LV'), ('RST', 'Leave available'),
+            ('GPIO2', 'SD MISO / DO'), ('GPIO3', 'XY-485 RXD to parent RX'),
             ('GPIO0', 'Green LED through 470 Ω'), ('GPIO1', 'Red LED through 470 Ω'),
-            ('GPIO6', 'Reserved: battery ADC'), ('GPIO7', 'RS-485 DE + /RE'),
+            ('GPIO6', 'Reserved: battery ADC'), ('GPIO7', 'No RS-485 connection'),
             ('GPIO8', 'Parent TX to GPS RX (3.3 V)'), ('GPIO9', 'Buzzer base through 1 kΩ'),
             ('GPIO10', 'GPS TX to parent RX'), ('GPIO26', 'Optional capture switch input'),
             ('GPIO25', 'SD CS'), ('5V', 'Board rail; power plan below'),
             ('GND', 'Common ground'), ('VBAT', 'Battery rail; not a 5 V output')]
-    right = [('GND', 'Common ground'), ('TX / GPIO11', 'RS-485 DI / parent TX'),
-             ('RX / GPIO12', 'Do not use: USB-UART TX attached'), ('GPIO24', 'SD MOSI / DI'),
+    right = [('GND', 'Common ground'), ('TX / GPIO11', 'Parent TX to XY-485 TXD'),
+             ('RX / GPIO12', 'Do not use: USB-UART TX attached'), ('GPIO24', 'SD MOSI'),
              ('GPIO23', 'SD SCK / CLK'), ('GPIO15', 'Reserved: N32R8 PSRAM'),
              ('GPIO27', 'Reserved: onboard RGB'), ('GPIO4', 'LCD SDA through level shifter'),
              ('GPIO5', 'LCD SCL through level shifter'), ('NC', 'No connection'),
@@ -532,7 +530,7 @@ def main():
     global FONT_FILES
     FONT_FILES = args.font
     bus = json.loads((ROOT / 'config/settings.json').read_text())['bus']
-    if (bus['tx_pin'], bus['rx_pin'], bus['rts_pin'], bus['uart'], bus['baud'], bus['enabled']) != (11, 12, 7, 1, 115200, True):
+    if (bus['tx_pin'], bus['rx_pin'], bus['rts_pin'], bus['uart'], bus['baud'], bus['enabled']) != (11, 12, -1, 1, 115200, True):
         parser.error('Bus settings changed; update diagram labels/mappings before regenerating.')
     parent = json.loads((ROOT / 'config/settings.parent.example.json').read_text())
     expected = {'gps': {'enabled': True, 'uart': 0, 'rx_pin': 10, 'tx_pin': 8, 'baud': 9600},
@@ -540,7 +538,7 @@ def main():
                 'buzzer': {'enabled': True, 'pin': 9},
                 'signal_trend': {'enabled': True, 'increasing_pin': 0, 'decreasing_pin': 1},
                 'sd': {'enabled': True, 'sck_pin': 23, 'mosi_pin': 24, 'miso_pin': 2, 'cs_pin': 25},
-                'bus': {'enabled': True, 'uart': 1, 'tx_pin': 11, 'rx_pin': 3, 'rts_pin': 7}}
+                'bus': {'enabled': True, 'uart': 1, 'tx_pin': 11, 'rx_pin': 3, 'rts_pin': -1}}
     for section, values in expected.items():
         if any(parent[section][key] != value for key, value in values.items()):
             parser.error(f'Parent example {section} changed; update the peripheral diagram before regenerating.')

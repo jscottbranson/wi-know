@@ -30,9 +30,15 @@ or a burned-out LED do not affect the passive contact.
 | GPIO10 on every board | 10 kΩ to local GND; input only during detection |
 | Each of three parent harness ID branches | Local 3V3 → BAT54 Schottky diode anode; cathode → 1 kΩ → common GPIO10 |
 | Parent GPS TX | **GPIO26**, replacing the manual drawing's GPIO10 |
-| Parent RS-485 TX / RX / RTS | GPIO11 / GPIO3 / GPIO7 |
-| XIAO RS-485 TX / RX / RTS | GPIO11 / GPIO12 / GPIO7 |
-| Every RS-485 transceiver DE and `/RE` | Tied together, GPIO7, plus 10 kΩ pull-down to keep transmit disabled through reset |
+| Parent XY-485 TXD / RXD | GPIO11 / GPIO3 |
+| XIAO XY-485 TXD / RXD | GPIO11 / GPIO12 |
+| Every XY-485 VCC / GND | Local 3V3 / common GND |
+| RS-485 direction | Automatic on XY-485; both universal RTS settings are `-1`, no GPIO7 wire |
+
+Use the [XY-485 module and bus wiring](wiring.md#parent-and-all-nodes-on-one-data-bus)
+for A+/B−, Earth, common ground and termination. Replace any saved
+`universal.parent_rts_pin: 7` and `universal.worker_rts_pin: 7` with `-1` when
+changing to XY-485. The explicit-role `bus.rts_pin` default is also `-1`.
 
 Use 3.3 V only for the identification branches, never the LCD/buzzer's 5 V rail.
 Route identification as separate contacts/wires in each harness; do not connect
@@ -106,10 +112,12 @@ The following procedure is required on the real boards; no physical result is
 claimed by this implementation.
 
 1. With power off, verify every pin, common ground, 3.3 V transceiver logic,
-   DE pull-downs, end termination and bus biasing. Confirm GPS moved to GPIO26.
+   end termination and bus biasing.
+   Confirm GPIO7 is disconnected from XY-485 and GPS moved to GPIO26.
    Disconnect LCD/buzzer power while checking the ID branches for isolation.
 2. Flash one exact binary to the parent and at least three XIAOs. Record its
-   SHA-256, board factory MACs and serial startup logs. Use no role/ID overrides.
+   SHA-256, board factory MACs and serial startup logs. Confirm `direction=auto`
+   and `rts=-1`. Use no role/ID overrides.
 3. Boot the parent with each harness alone, each pair, and all three. Disconnect
    or simulate a nonfunctional peripheral while leaving its ID contact connected.
    Confirm parent selection and RX GPIO3 every time. Verify all-disconnected

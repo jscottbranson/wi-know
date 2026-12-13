@@ -30,7 +30,8 @@ Detection rules live separately in `../rules/`.
 the corresponding documented GPIO mapping for manual roles. `custom` (the default)
 keeps the pins in the JSON. `tools/flash.py --board` and `WIKNOW_BOARD` override the
 stored choice. Profile pins replace JSON pins before conflict validation; enable
-flags and standalone/bus settings are preserved. Use `custom` for custom wiring or
+flags, standalone/bus settings, and disabled RTS (`-1`) are preserved. An enabled
+RTS maps to GPIO7 on either board. Use `custom` for custom wiring or
 universal images. See [board selection](../docs/flashing.md#select-the-board-wiring).
 
 | Peripheral | XIAO | N32R8 manual parent |
@@ -40,7 +41,7 @@ universal images. See [board selection](../docs/flashing.md#select-the-board-wir
 | SD SCK / MOSI / MISO / CS | 8 / 10 / 9 / 11 | 23 / 24 / 2 / 25 |
 | Buzzer | 7 | 9 |
 | LEDs increasing / decreasing | 1 / 25 | 0 / 1 |
-| Bus TX / RX / RTS | 11 / 12 / 7 | 11 / 3 / 7 |
+| Bus TX / RX / default RTS | 11 / 12 / -1 (automatic) | 11 / 3 / -1 (automatic) |
 
 All values are SoC GPIO numbers. The XIAO full peripheral profile requires the bus
 to be disabled because it shares those pins. The N32R8 profile uses the manual
@@ -64,7 +65,7 @@ The generator rejects unknown/missing settings, wrong types, duplicate JSON keys
 invalid channels, duplicate rule IDs, invalid predicates, UART conflicts, duplicate
 active GPIOs, and enabled peripherals with unassigned GPIOs.
 
-Universal mode selects UART1 TX GPIO11, RTS GPIO7 and parent RX GPIO3 or
+Universal mode selects UART1 TX GPIO11, no RTS, and parent RX GPIO3 or
 worker RX GPIO12 before initializing the bus. GPS, SD, LCD, buzzer and LEDs remain disabled with GPIO `-1`.
 BLE is enabled on the parent. GPIO numbers are **SoC GPIO numbers**, not
 XIAO `D` labels. The validator checks numeric bounds/conflicts, not your board's
@@ -73,10 +74,10 @@ reserved pins or exposed pads. Confirm the parent board and wiring before enabli
 | Section | Key settings |
 | --- | --- |
 | `node` | Default `universal`; explicit `parent`/`child`/`follower` builds also use parent-assigned worker IDs |
-| `universal` | Verified hardware profile: strap GPIO10; parent bus 11/3/7; worker bus 11/12/7 |
+| `universal` | Hardware profile: strap GPIO10; parent bus TX/RX 11/3; worker bus TX/RX 11/12; both RTS pins `-1` for XY-485 |
 | `wifi` | US receive channel allowlist and dwell milliseconds; includes DFS (52–64 and 100–144 in steps of 4) and channel 165 |
 | `ble` | Passive BLE scan switch, used by parent and follower |
-| `bus` | RS-485 UART/pins/baud, discoverable node ID range, poll timeout, membership/assignment leases |
+| `bus` | RS-485 UART/pins/baud (`rts_pin: -1` for automatic-direction XY-485), discoverable node ID range, poll timeout, membership/assignment leases |
 | `detection` | Rules directory and enabled categories |
 | `follower` | Enable target commands; release after no fresh matching observation |
 | `gps` | Air530/Air530Z UART (9600 baud), maximum fix age, capture-time uncertainty limit |
@@ -108,10 +109,21 @@ disabled or unavailable. See [storage selection, limits and readback](../docs/st
 Unrecognized SD filesystems are automatically formatted by default; see the
 [`sd.format_if_mount_failed` option](../docs/storage.md#preparing-an-unformatted-sd-card).
 It may erase a damaged or unrecognized filesystem; turn it off again after setup.
-The documented HiLetgo SD reader needs 5 V at module VCC and uses 3.3 V SPI signals. The RS-485 bus requires
-3.3 V-compatible transceivers, common ground, correct termination/biasing, and RTS
-wired to the transceiver's transmit-enable/receive-enable control. Bare UART TX
-pins must not be tied together. Transport is optional until this hardware exists.
+The documented HiLetgo SD reader needs 5 V at module VCC and uses 3.3 V SPI signals.
+The RS-485 profiles use **XY-485 automatic-direction modules**, powered from 3V3,
+with common ground and correct termination/biasing. Connect MCU TX to XY-485 TXD,
+MCU RX to RXD, and leave GPIO7 disconnected from the module; see
+[the wiring guide](../docs/wiring.md). `bus.rts_pin: -1` selects normal UART mode
+with no direction GPIO. Universal builds instead use `parent_rts_pin` and
+`worker_rts_pin`, both `-1` by default. Update all three RTS settings in saved
+JSON when migrating modules. The `xiao`/`n32r8` board mappings preserve the direction
+choice: `bus.rts_pin: -1` disables RTS, while a nonnegative setting maps to GPIO7
+for older DE/`/RE` modules. Selecting a board alone does not migrate saved legacy
+settings. Use `board.model: "custom"` for a different RTS GPIO, or GPIO7 in the
+universal RTS profiles. Only active direction GPIOs are reserved during conflict
+checking; TX/RX still require assigned pins.
+Bare UART TX pins must not be tied together. Transport is optional until this
+hardware exists; standalone profiles keep it disabled.
 
 GPS supplies UTC and receiver position. Air530Z also supplies receiver-clock
 fallback when its TIM message reports valid time and leap seconds. The backup
